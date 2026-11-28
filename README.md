@@ -62,8 +62,20 @@ sql/
   04_permisos.sql             GRANT por rol (mínimo privilegio)
   05_datos_prueba.sql         Datos ficticios: 5 períodos, 2 programas, 12 estudiantes, 7 docentes
   06_casos_prueba.sql         51 pruebas automáticas (✅/❌) que terminan en ROLLBACK
+docs/
+  documentacion_tecnica.md    Arquitectura, schemas, roles, reglas y decisiones de diseño
+  diagrama_er.md              Diagrama entidad-relación (GitHub lo dibuja) y cardinalidades
+  diccionario_datos.md        Todas las tablas, columnas y restricciones (generado)
+scripts/
+  generar_diccionario.sql     Regenera docs/diccionario_datos.md desde la base
 ejecutar_todo.sh              Corre todo en orden
 PLAN_PROYECTO.md              Rúbrica cruzada con lo visto en clase
+```
+
+Para regenerar el diccionario después de cambiar tablas:
+
+```bash
+PGPASSWORD=OwnerUTP2026 psql -h localhost -U app_owner -d matricula_utp -At -f scripts/generar_diccionario.sql -o docs/diccionario_datos.md
 ```
 
 ## Schemas
@@ -103,7 +115,7 @@ SELECT * FROM reportes.v_cancelaciones_asignatura;
 - [x] Scripts SQL: schemas, roles, permisos, tablas, restricciones, vistas, funciones y triggers
 - [x] Datos de prueba
 - [x] Casos de prueba automáticos (51/51 aprobados)
-- [ ] Diagrama entidad-relación
-- [ ] Diccionario de datos
-- [ ] Documentación técnica (justificación de decisiones)
+- [x] [Diagrama entidad-relación](docs/diagrama_er.md)
+- [x] [Diccionario de datos](docs/diccionario_datos.md)
+- [x] [Documentación técnica](docs/documentacion_tecnica.md) (justificación de decisiones)
 - [ ] Presentación para la sustentación
