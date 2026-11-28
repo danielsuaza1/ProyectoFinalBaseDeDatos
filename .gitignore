@@ -1,0 +1,11 @@
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Transcripciones de clase (contienen nombres de estudiantes; solo uso local)
+transcripciones/
+
+# Editores
+.vscode/
+.idea/
+*.swp
