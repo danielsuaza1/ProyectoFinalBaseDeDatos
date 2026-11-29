@@ -9,3 +9,6 @@ transcripciones/
 .vscode/
 .idea/
 *.swp
+
+# Zip generado para compartir
+*.zip
