@@ -1,6 +1,7 @@
 # Documentación técnica – Sistema de Matrícula Académica
 
 **Proyecto final – Bases de Datos – Ingeniería de Sistemas y Computación – UTP**
+**Integrantes:** Daniel Suaza Cortes · Samuel Steven Tabares Rivas
 DBMS: PostgreSQL 16 (compatible desde la versión 13).
 
 Documentos relacionados: [diagrama entidad-relación](diagrama_er.md) · [diccionario de datos](diccionario_datos.md) · [README](../README.md)

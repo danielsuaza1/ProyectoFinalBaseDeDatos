@@ -3,6 +3,8 @@
 Base de datos en **PostgreSQL** para los procesos de matrícula del programa de Ingeniería de Sistemas y Computación:
 disponibilidad de asignaturas, asignación de docentes, matrícula, cancelación, calificación y reportes.
 
+**Integrantes:** Daniel Suaza Cortes · Samuel Steven Tabares Rivas
+
 ## Cómo montarla
 
 Requisitos: PostgreSQL 13 o superior (probado en 16) y `psql`.
@@ -63,9 +65,13 @@ sql/
   05_datos_prueba.sql         Datos ficticios: 5 períodos, 2 programas, 12 estudiantes, 7 docentes
   06_casos_prueba.sql         51 pruebas automáticas (✅/❌) que terminan en ROLLBACK
 docs/
+  guia_practica.md            Paso a paso para usar el sistema con cada rol
   documentacion_tecnica.md    Arquitectura, schemas, roles, reglas y decisiones de diseño
   diagrama_er.md              Diagrama entidad-relación (GitHub lo dibuja) y cardinalidades
   diccionario_datos.md        Todas las tablas, columnas y restricciones (generado)
+presentacion/
+  Sustentacion_Matricula_UTP.pptx   Presentación de la sustentación (con notas del expositor)
+  Sustentacion_Matricula_UTP.pdf    La misma presentación en PDF
 scripts/
   generar_diccionario.sql     Regenera docs/diccionario_datos.md desde la base
 ejecutar_todo.sh              Corre todo en orden
@@ -118,4 +124,5 @@ SELECT * FROM reportes.v_cancelaciones_asignatura;
 - [x] [Diagrama entidad-relación](docs/diagrama_er.md)
 - [x] [Diccionario de datos](docs/diccionario_datos.md)
 - [x] [Documentación técnica](docs/documentacion_tecnica.md) (justificación de decisiones)
-- [ ] Presentación para la sustentación
+- [x] [Presentación para la sustentación](presentacion/Sustentacion_Matricula_UTP.pptx) ([PDF](presentacion/Sustentacion_Matricula_UTP.pdf))
+- [x] [Guía práctica paso a paso](docs/guia_practica.md)
