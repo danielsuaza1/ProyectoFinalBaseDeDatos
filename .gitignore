@@ -12,3 +12,6 @@ transcripciones/
 
 # Zip generado para compartir
 *.zip
+
+# Guion interno de la sustentación (no se publica)
+presentacion/guion_sustentacion.md
