@@ -3,7 +3,7 @@
 Base de datos en **PostgreSQL** para los procesos de matrícula del programa de Ingeniería de Sistemas y Computación:
 disponibilidad de asignaturas, asignación de docentes, matrícula, cancelación, calificación y reportes.
 
-**Integrantes:** Daniel Suaza Cortes · Samuel Steven Tabares Rivas
+**Integrantes:** Daniel Suaza Cortes · Samuel Steven Tabares Rivas · Juan Camilo Marulanda Pérez
 
 ## Cómo montarla
 

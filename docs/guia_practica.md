@@ -2,7 +2,7 @@
 
 Esta guía te lleva paso a paso por el sistema, como si fueras cada uno de sus usuarios: la oficina de registro, un estudiante, un docente y alguien de BI. Todos los comandos están probados y los resultados que se muestran son reales.
 
-**Integrantes:** Daniel Suaza Cortes · Samuel Steven Tabares Rivas
+**Integrantes:** Daniel Suaza Cortes · Samuel Steven Tabares Rivas · Juan Camilo Marulanda Pérez
 
 > Tranquilo con los errores: en esta guía **muchos errores son a propósito**. Cuando la base dice `ERROR: RN-12 ...` significa que la regla funcionó.
 
