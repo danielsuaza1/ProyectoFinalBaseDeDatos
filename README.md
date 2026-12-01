@@ -72,6 +72,7 @@ docs/
 presentacion/
   Sustentacion_Matricula_UTP.pptx   Presentación de la sustentación (con notas del expositor)
   Sustentacion_Matricula_UTP.pdf    La misma presentación en PDF
+  ejemplos_demo_dbeaver.txt         Ejemplos de uso para ejecutar en DBeaver, bloque por bloque
 scripts/
   generar_diccionario.sql     Regenera docs/diccionario_datos.md desde la base
 ejecutar_todo.sh              Corre todo en orden

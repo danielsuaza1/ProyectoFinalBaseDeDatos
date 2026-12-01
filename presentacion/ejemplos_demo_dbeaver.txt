@@ -1,0 +1,217 @@
+-- =============================================================================
+--  SISTEMA DE MATRÍCULA UTP – EJEMPLOS DE USO PARA LA DEMOSTRACIÓN EN DBEAVER
+--  Integrantes: Daniel Suaza Cortes · Samuel Steven Tabares Rivas · Juan Camilo Marulanda Pérez
+-- =============================================================================
+--
+--  ANTES DE LA DEMO (en la Terminal, para dejar la base como nueva):
+--      cd ~/Documents/ProyectoFinalBaseDeDatos
+--      SUPERUSUARIO=$(whoami) ./ejecutar_todo.sh
+--  Deben salir 51 aprobadas, 0 fallidas.
+--
+--  CÓMO USAR ESTE ARCHIVO EN DBEAVER:
+--  1. Conexión matricula_utp (usuario app_owner) → clic derecho → Editor SQL → Nuevo script SQL.
+--  2. Copia y pega todo este archivo en el editor.
+--  3. Pon el cursor sobre UNA consulta y presiona ⌘ + return (Cmd + Enter) para ejecutarla.
+--     Ve bajando bloque por bloque, en orden. NO ejecutes todo de una vez.
+--  4. Los bloques marcados "ERROR ESPERADO" deben fallar: eso demuestra que la regla funciona.
+--
+--  Datos de referencia (ids):
+--    Estudiantes: 9 = Isabel Correa · 3 = Luis Montoya · 5 = Felipe (INACTIVO) · 8 = Hernán (tope 8 créditos)
+--    Asignaturas: 4 = IS201 Matemáticas II · 5 = IS202 Programación II · 7 = IS204 Matemáticas Discretas
+--                 8 = IS301 Estructuras de Datos
+--    Grupos (2026-2): 13 = IS201 g1 · 15 = IS202 g1 · 18 = IS204 g1 · 21 = IS401 g1 (LLENO) · 12 = IS101 g2 (sin docente)
+-- =============================================================================
+
+
+-- -----------------------------------------------------------------------------
+-- 1. CONOCER LOS DATOS
+-- -----------------------------------------------------------------------------
+
+-- 1.1 Los estudiantes de prueba
+SELECT estudiante_id, codigo, nombres, apellidos, estado, max_creditos
+FROM estudiantes.estudiante
+ORDER BY estudiante_id;
+
+-- 1.2 La oferta del semestre vigente, con cupos calculados
+SELECT grupo_id, asignatura_codigo, asignatura, grupo, docente, capacidad, inscritos, cupos_disponibles
+FROM academico.v_oferta_grupos
+WHERE es_vigente
+ORDER BY asignatura_codigo, grupo;
+
+
+-- -----------------------------------------------------------------------------
+-- 2. CONSULTA DE DISPONIBILIDAD: ¿qué puede tomar Isabel?
+-- -----------------------------------------------------------------------------
+
+-- 2.1 La función revisa plan de estudios, notas y prerrequisitos
+SELECT codigo, asignatura, semestre, ya_aprobada, cumple_prerrequisitos, puede_disponibilizar
+FROM matricula.fn_asignaturas_disponibilizables(9);
+
+
+-- -----------------------------------------------------------------------------
+-- 3. DISPONIBILIZAR (paso obligatorio antes de matricular)
+-- -----------------------------------------------------------------------------
+
+-- 3.1 Isabel disponibiliza Matemáticas II → devuelve un número (funcionó)
+SELECT matricula.fn_disponibilizar(9, 4);
+
+-- 3.2 Isabel disponibiliza Programación II
+SELECT matricula.fn_disponibilizar(9, 5);
+
+-- 3.3 ERROR ESPERADO → RN-04: le faltan prerrequisitos para Estructuras de Datos
+SELECT matricula.fn_disponibilizar(9, 8);
+
+-- 3.4 ERROR ESPERADO → RN-01: Felipe está INACTIVO
+SELECT matricula.fn_disponibilizar(5, 1);
+
+
+-- -----------------------------------------------------------------------------
+-- 4. MATRICULAR
+-- -----------------------------------------------------------------------------
+
+-- 4.1 Isabel se matricula en IS201 grupo 1 → devuelve el id de la matrícula
+SELECT matricula.fn_matricular(9, 13);
+
+-- 4.2 Isabel se matricula en IS202 grupo 1
+SELECT matricula.fn_matricular(9, 15);
+
+-- 4.3 ERROR ESPERADO → RN-11: no puede matricular dos veces la misma materia
+SELECT matricula.fn_matricular(9, 13);
+
+-- 4.4 ERROR ESPERADO → RN-10: IS204 no la ha disponibilizado
+SELECT matricula.fn_matricular(9, 18);
+
+-- 4.5 ERROR ESPERADO → RN-12: Luis intenta entrar a Bases de Datos, que está lleno
+SELECT matricula.fn_matricular(3, 21);
+
+-- 4.6 ERROR ESPERADO → RN-13: el grupo 2 de IS101 no tiene docente (no está ofertado)
+SELECT matricula.fn_matricular(9, 12);
+
+-- 4.7 ERROR ESPERADO → RN-14: Hernán ya tiene 8 créditos y su tope es 8
+SELECT matricula.fn_matricular(8, 18);
+
+-- 4.8 Así quedó Isabel
+SELECT m.matricula_id, a.codigo, a.nombre, m.estado, m.nota
+FROM matricula.matricula m
+JOIN academico.asignatura a USING (asignatura_id)
+WHERE m.estudiante_id = 9 AND m.periodo_id = academico.fn_periodo_vigente();
+
+
+-- -----------------------------------------------------------------------------
+-- 5. CANCELAR
+-- -----------------------------------------------------------------------------
+
+-- 5.1 Cupos de IS202 grupo 1 ANTES de cancelar
+SELECT asignatura_codigo, grupo, inscritos, cupos_disponibles
+FROM academico.v_oferta_grupos WHERE grupo_id = 15;
+
+-- 5.2 Isabel cancela Programación II
+SELECT matricula.fn_cancelar(
+    (SELECT matricula_id FROM matricula.matricula
+     WHERE estudiante_id = 9 AND asignatura_id = 5 AND periodo_id = academico.fn_periodo_vigente()));
+
+-- 5.3 Cupos DESPUÉS de cancelar: se liberó uno solo (los cupos se calculan, no se guardan)
+SELECT asignatura_codigo, grupo, inscritos, cupos_disponibles
+FROM academico.v_oferta_grupos WHERE grupo_id = 15;
+
+-- 5.4 ERROR ESPERADO → RN-15: no se puede cancelar dos veces
+SELECT matricula.fn_cancelar(
+    (SELECT matricula_id FROM matricula.matricula
+     WHERE estudiante_id = 9 AND asignatura_id = 5 AND periodo_id = academico.fn_periodo_vigente()));
+
+
+-- -----------------------------------------------------------------------------
+-- 6. CALIFICAR Y VER EL HISTORIAL
+-- -----------------------------------------------------------------------------
+
+-- 6.1 El docente califica a Isabel en Matemáticas II con 4.3
+SELECT matricula.fn_calificar(
+    (SELECT matricula_id FROM matricula.matricula
+     WHERE estudiante_id = 9 AND asignatura_id = 4 AND periodo_id = academico.fn_periodo_vigente()),
+    4.3);
+
+-- 6.2 La nota pasó sola al historial académico (lo hizo un trigger)
+SELECT a.codigo, a.nombre, h.nota, h.aprobada
+FROM estudiantes.historial_academico h
+JOIN academico.asignatura a USING (asignatura_id)
+WHERE h.estudiante_id = 9
+ORDER BY a.codigo;
+
+-- 6.3 La auditoría registró cada cambio: matrícula, cancelación y calificación
+SELECT au.matricula_id, a.codigo, au.accion, au.estado_anterior, au.estado_nuevo, au.nota_nueva, au.usuario, au.fecha
+FROM matricula.auditoria_matricula au
+JOIN matricula.matricula m USING (matricula_id)
+JOIN academico.asignatura a ON a.asignatura_id = m.asignatura_id
+WHERE m.estudiante_id = 9
+ORDER BY au.auditoria_id;
+
+
+-- -----------------------------------------------------------------------------
+-- 7. REGLAS DE DOCENTES, GRUPOS E INTEGRIDAD
+-- -----------------------------------------------------------------------------
+
+-- 7.1 ERROR ESPERADO → RN-08: Carlos Ramírez ya tiene 2 grupos (su máximo) en el período
+UPDATE academico.grupo
+SET docente_id = (SELECT docente_id FROM docentes.docente WHERE documento = '10001')
+WHERE grupo_id = 18;
+
+-- 7.2 ERROR ESPERADO → RN-06 (chk_grupo_ofertado_con_docente): no se puede ofertar un grupo sin docente
+UPDATE academico.grupo SET estado = 'OFERTADO' WHERE grupo_id = 12;
+
+-- 7.3 ERROR ESPERADO → RN-09: no se puede bajar la capacidad de Bases de Datos por debajo de los inscritos
+UPDATE academico.grupo SET capacidad = 1 WHERE grupo_id = 21;
+
+-- 7.4 ERROR ESPERADO → RN-20: las matrículas no se borran, se cancelan
+DELETE FROM matricula.matricula
+WHERE estudiante_id = 9 AND asignatura_id = 4 AND periodo_id = academico.fn_periodo_vigente();
+
+
+-- -----------------------------------------------------------------------------
+-- 8. REPORTES (lo que ve el usuario de BI)
+-- -----------------------------------------------------------------------------
+
+-- 8.1 Resumen de cada período
+SELECT * FROM reportes.v_resumen_periodo;
+
+-- 8.2 Oferta académica del semestre vigente
+SELECT * FROM reportes.v_oferta_academica WHERE periodo = '2026-2';
+
+-- 8.3 Estado de matrícula de cada estudiante
+SELECT * FROM reportes.v_estado_matricula_estudiante WHERE periodo = '2026-2';
+
+-- 8.4 Carga de los docentes
+SELECT * FROM reportes.v_carga_docente WHERE periodo = '2026-2';
+
+-- 8.5 Rendimiento por asignatura y docente (semestre anterior)
+SELECT * FROM reportes.v_rendimiento_asignatura_docente WHERE periodo = '2026-1';
+
+
+-- -----------------------------------------------------------------------------
+-- 9. ROLES Y PERMISOS: qué puede y qué no puede cada usuario
+-- -----------------------------------------------------------------------------
+
+-- 9.1 Tabla de permisos (true = puede, false = no puede)
+SELECT 'BI lee los reportes'                       AS permiso, has_table_privilege('rol_bi', 'reportes.v_resumen_periodo', 'SELECT') AS tiene
+UNION ALL SELECT 'BI lee la tabla de matrículas',        has_schema_privilege('rol_bi', 'matricula', 'USAGE')
+UNION ALL SELECT 'Estudiante escribe directo en matrícula', has_table_privilege('rol_estudiante', 'matricula.matricula', 'INSERT')
+UNION ALL SELECT 'Estudiante usa fn_matricular',          has_function_privilege('rol_estudiante', 'matricula.fn_matricular(integer,integer)', 'EXECUTE')
+UNION ALL SELECT 'Docente usa fn_matricular',             has_function_privilege('rol_docente', 'matricula.fn_matricular(integer,integer)', 'EXECUTE')
+UNION ALL SELECT 'Docente califica (fn_calificar)',       has_function_privilege('rol_docente', 'matricula.fn_calificar(integer,numeric)', 'EXECUTE')
+UNION ALL SELECT 'Docente ve el email del estudiante',    has_column_privilege('rol_docente', 'estudiantes.estudiante', 'email', 'SELECT')
+UNION ALL SELECT 'Registro modifica matrículas',          has_table_privilege('rol_registro', 'matricula.matricula', 'UPDATE')
+UNION ALL SELECT 'app_owner es superusuario',             (SELECT rolsuper FROM pg_roles WHERE rolname = 'app_owner');
+
+-- 9.2 (Opcional) Para verlo "en vivo": crea otra conexión en DBeaver con el usuario usr_bi
+--     (contraseña BiUTP2026, base matricula_utp) y ejecuta allí:
+--         SELECT * FROM reportes.v_resumen_periodo;   -- funciona
+--         SELECT * FROM matricula.matricula;          -- ERROR: permission denied for schema matricula
+
+
+-- -----------------------------------------------------------------------------
+-- 10. PRUEBAS AUTOMÁTICAS
+-- -----------------------------------------------------------------------------
+--  Las 51 pruebas están en sql/06_casos_prueba.sql y se corren desde la Terminal
+--  (usan comandos de psql que DBeaver no entiende):
+--      SUPERUSUARIO=$(whoami) ./ejecutar_todo.sh
+--  Ese comando además deja la base como nueva después de la demo.
+-- =============================================================================
